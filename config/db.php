@@ -22,5 +22,5 @@ function redirect($page){
     exit;
 }
 function e($value){
-    return htmlspecialchars($value, EN_QOUTES, 'UTF-8') ;
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ;
 }
