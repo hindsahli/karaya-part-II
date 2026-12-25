@@ -1,10 +1,4 @@
 
-<?php
-
-require_once 'config/db.php';
-
-$connection = db(); 
-?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
