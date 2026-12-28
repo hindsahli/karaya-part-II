@@ -1,4 +1,6 @@
+
 <?php
+
 require 'includes/functions.php';
 require 'config/db.php';
 
@@ -45,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($errorDate == null && $errorPrix == null && $errorCaution == null) {
 
-        if (empty($infos['id_reservation'])) {
+        if (empty($id_reservation)) {
 
             $sql = "INSERT INTO reservation
                     (id_client, immatriculation, date_debut, date_fin, prix_par_jour, caution, statut, date_creation)
@@ -96,27 +98,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $stmt = $connection->query("SELECT * FROM clients");
 $clients = [];
+
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     $clients[] = $row;
 }
 
 $stmt = $connection->query("SELECT * FROM vehicules");
 $vehicles = [];
+
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     $vehicles[] = $row;
 }
 
-$sql = "SELECT reservation.*,
-               clients.nom,
-               clients.prenom,
-               vehicules.marque,
-               vehicules.modele
+$sql = "SELECT reservation.*, clients.nom, clients.prenom, vehicules.marque, vehicules.modele
         FROM reservation
         INNER JOIN clients ON reservation.id_client = clients.id_client
         INNER JOIN vehicules ON reservation.immatriculation = vehicules.immatriculation";
 
 $stmt = $connection->query($sql);
-
 $reservations = [];
 
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
@@ -165,23 +164,23 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 <div>
                     <label class="block mb-1">Client *</label>
 
-                <select name="id_client" required class="w-full border rounded p-2">
-                    <option value="">Choisir un client</option>
+                    <select name="id_client" required class="w-full border rounded p-2">
+                        <option value="">Choisir un client</option>
 
-                    <?php foreach ($clients as $client) { ?>
+                        <?php foreach ($clients as $client) { ?>
 
-                        <option value="<?= e($client['id_client']) ?>"
-                            <?php
-                            if (($reservationToEdit['id_client'] ?? '') == $client['id_client']) {
-                                echo 'selected';
-                            }
-                            ?>>
-                            <?= e($client['prenom'] . ' ' . $client['nom']) ?>
-                        </option>
+                            <option value="<?= e($client['id_client']) ?>"
+                                <?php
+                                if (($reservationToEdit['id_client'] ?? '') == $client['id_client']) {
+                                    echo 'selected';
+                                }
+                                ?>>
+                                <?= e($client['prenom'] . ' ' . $client['nom']) ?>
+                            </option>
 
-                    <?php } ?>
+                        <?php } ?>
 
-                </select>
+                    </select>
                 </div>
 
                 <div>
@@ -191,10 +190,16 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                         <option value="">Choisir un véhicule</option>
 
                         <?php foreach ($vehicles as $vehicle) { ?>
+
                             <option value="<?= e($vehicle['immatriculation']) ?>"
-                                <?= (($reservationToEdit['immatriculation'] ?? '') == $vehicle['immatriculation']) ? 'selected' : '' ?>>
+                                <?php
+                                if (($reservationToEdit['immatriculation'] ?? '') == $vehicle['immatriculation']) {
+                                    echo 'selected';
+                                }
+                                ?>>
                                 <?= e($vehicle['marque'] . ' ' . $vehicle['modele'] . ' - ' . $vehicle['immatriculation']) ?>
                             </option>
+
                         <?php } ?>
 
                     </select>
@@ -205,10 +210,10 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 
                     <input type="date" name="date_debut" required
                         class="w-full border rounded p-2"
-                        value="<?= e($reservationToEdit['date_debut'] ?? $infos['date_debut'] ?? '') ?>">
+                        value="<?= e($reservationToEdit['date_debut'] ?? '') ?>">
 
                     <?php if (isset($errorDate)) { ?>
-                        <p class="text-red-600 mb-4"><?= e($errorDate) ?></p>
+                        <p class="text-red-600"><?= e($errorDate) ?></p>
                     <?php } ?>
                 </div>
 
@@ -217,7 +222,7 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 
                     <input type="date" name="date_fin" required
                         class="w-full border rounded p-2"
-                        value="<?= e($reservationToEdit['date_fin'] ?? $infos['date_fin'] ?? '') ?>">
+                        value="<?= e($reservationToEdit['date_fin'] ?? '') ?>">
                 </div>
 
                 <div>
@@ -225,10 +230,10 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 
                     <input type="number" name="prix_par_jour" required
                         class="w-full border rounded p-2"
-                        value="<?= e($reservationToEdit['prix_par_jour'] ?? $infos['prix_par_jour'] ?? '') ?>">
+                        value="<?= e($reservationToEdit['prix_par_jour'] ?? '') ?>">
 
                     <?php if (isset($errorPrix)) { ?>
-                        <p class="text-red-600 mb-4"><?= e($errorPrix) ?></p>
+                        <p class="text-red-600"><?= e($errorPrix) ?></p>
                     <?php } ?>
                 </div>
 
@@ -237,10 +242,10 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 
                     <input type="number" name="caution" required
                         class="w-full border rounded p-2"
-                        value="<?= e($reservationToEdit['caution'] ?? $infos['caution'] ?? '') ?>">
+                        value="<?= e($reservationToEdit['caution'] ?? '') ?>">
 
                     <?php if (isset($errorCaution)) { ?>
-                        <p class="text-red-600 mb-4"><?= e($errorCaution) ?></p>
+                        <p class="text-red-600"><?= e($errorCaution) ?></p>
                     <?php } ?>
                 </div>
 
@@ -252,13 +257,16 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                         <?php
                         $statuts = ['en_attente', 'confirmee', 'en_cours', 'terminee', 'annulee'];
 
-                        foreach ($statuts as $statutOption) { ?>
-
+                        foreach ($statuts as $statutOption) {
+                        ?>
                             <option value="<?= e($statutOption) ?>"
-                                <?= (($reservationToEdit['statut'] ?? $infos['statut'] ?? 'en_attente') == $statutOption) ? 'selected' : '' ?>>
+                                <?php
+                                if (($reservationToEdit['statut'] ?? 'en_attente') == $statutOption) {
+                                    echo 'selected';
+                                }
+                                ?>>
                                 <?= e($statutOption) ?>
                             </option>
-
                         <?php } ?>
 
                     </select>
@@ -266,10 +274,11 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 
                 <button type="submit"
                     class="bg-blue-600 text-white px-5 py-2 rounded hover:bg-blue-700">
-                    <?= $reservationToEdit ? 'Modifier la réservation' : 'Ajouter la réservation' ?>
+                    Ajouter la réservation
                 </button>
 
             </form>
+
         </section>
 
         <section class="bg-white p-6 rounded-lg shadow">
@@ -315,7 +324,7 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                                     class="text-blue-600">Modifier</a>
 
                                 <a href="reservations.php?delete=<?= e($reservation['id_reservation']) ?>"
-                                    class="text-red-500 ml-2">Supprimer</a>
+                                    class="text-red-500">Supprimer</a>
                             </td>
                         </tr>
 
