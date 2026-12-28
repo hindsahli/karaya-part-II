@@ -1,4 +1,73 @@
 
+<?php
+require 'includes/functions.php';
+require 'config/db.php';
+
+$connection = db();
+
+$maintenanceError = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    $infos = $_POST;
+
+    foreach ($infos as $key => $info) {
+        $infos[$key] = trim($info);
+    }
+
+    $immatriculation = $infos['immatriculation'] ?? '';
+    $le_type = $infos['le_type'] ?? '';
+    $date_prevue = $infos['date_prevue'] ?? '';
+    $date_realisee = $infos['date_realisee'] ?? '';
+    $cout_centimes = $infos['cout_centimes'] ?? '';
+
+    if (empty($immatriculation) || empty($le_type) || empty($date_prevue) || $cout_centimes === '' || !is_numeric($cout_centimes) || $cout_centimes < 0) {
+
+        $maintenanceError = "Please enter valid maintenance information.";
+
+    } else {
+
+        $sql = "INSERT INTO entretien
+                (immatriculation, le_type, date_prevue, date_realisee, cout_centimes)
+                VALUES
+                (:immatriculation, :le_type, :date_prevue, :date_realisee, :cout_centimes)";
+
+        $stmt = $connection->prepare($sql);
+
+        $stmt->execute([
+            ':immatriculation' => $immatriculation,
+            ':le_type' => $le_type,
+            ':date_prevue' => $date_prevue,
+            ':date_realisee' => $date_realisee == '' ? null : $date_realisee,
+            ':cout_centimes' => $cout_centimes
+        ]);
+
+        redirect('maintenances.php');
+    }
+}
+
+$stmt = $connection->query("SELECT * FROM vehicules");
+
+$vehicules = [];
+
+while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+    $vehicules[] = $row;
+}
+
+$sql = "SELECT entretien.*, vehicules.marque, vehicules.modele
+        FROM entretien
+        INNER JOIN vehicules
+        ON entretien.immatriculation = vehicules.immatriculation";
+
+$stmt = $connection->query($sql);
+
+$entretiens = [];
+
+while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+    $entretiens[] = $row;
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,6 +96,12 @@
         <section class="bg-white p-6 rounded-lg shadow mb-8">
             <h2 class="text-xl font-bold mb-4">Add a maintenance</h2>
 
+            <?php if ($maintenanceError != null) { ?>
+                <p class="text-red-600 mb-4">
+                    <?= e($maintenanceError) ?>
+                </p>
+            <?php } ?>
+
             <form action="maintenances.php" method="POST" class="space-y-4">
 
                 <div>
@@ -34,25 +109,39 @@
                     <select name="immatriculation" required
                         class="w-full border rounded p-2">
                         <option value="">Select a vehicle</option>
-                        <!-- PHP will display vehicles here -->
+
+                        <?php foreach ($vehicules as $vehicule) { ?>
+                            <option value="<?= e($vehicule['immatriculation']) ?>">
+                                <?= e($vehicule['immatriculation']) ?>
+                                - <?= e($vehicule['marque']) ?>
+                                <?= e($vehicule['modele']) ?>
+                            </option>
+                        <?php } ?>
+
                     </select>
                 </div>
 
                 <div>
                     <label class="block mb-1">Maintenance type</label>
-                    <input type="text" name="type" required
+                    <input type="text" name="le_type" required
                         class="w-full border rounded p-2">
                 </div>
 
                 <div>
-                    <label class="block mb-1">Maintenance date</label>
-                    <input type="date" name="date_entretien" required
+                    <label class="block mb-1">Planned maintenance date</label>
+                    <input type="date" name="date_prevue" required
+                        class="w-full border rounded p-2">
+                </div>
+
+                <div>
+                    <label class="block mb-1">Actual maintenance date (optional)</label>
+                    <input type="date" name="date_realisee"
                         class="w-full border rounded p-2">
                 </div>
 
                 <div>
                     <label class="block mb-1">Cost (centimes)</label>
-                    <input type="number" name="cout" min="0" required
+                    <input type="number" name="cout_centimes" min="0" required
                         class="w-full border rounded p-2">
                 </div>
 
@@ -72,13 +161,38 @@
                     <tr class="border-b">
                         <th class="p-3">Vehicle</th>
                         <th class="p-3">Type</th>
-                        <th class="p-3">Date</th>
+                        <th class="p-3">Planned date</th>
+                        <th class="p-3">Actual date</th>
                         <th class="p-3">Cost</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    <!-- PHP will display maintenance records here -->
+                    <?php foreach ($entretiens as $entretien) { ?>
+                        <tr class="border-b">
+                            <td class="p-3">
+                                <?= e($entretien['immatriculation']) ?>
+                                - <?= e($entretien['marque']) ?>
+                                <?= e($entretien['modele']) ?>
+                            </td>
+
+                            <td class="p-3">
+                                <?= e($entretien['le_type']) ?>
+                            </td>
+
+                            <td class="p-3">
+                                <?= e($entretien['date_prevue']) ?>
+                            </td>
+
+                            <td class="p-3">
+                                <?= e($entretien['date_realisee'] ?? 'Not completed') ?>
+                            </td>
+
+                            <td class="p-3">
+                                <?= e($entretien['cout_centimes']) ?>
+                            </td>
+                        </tr>
+                    <?php } ?>
                 </tbody>
             </table>
         </section>
